@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<title>Kitabxanam</title>
+<meta name="claude:search" content="Kitab oxuma tətbiqi. PDF, Word və mətn faylı yükləyib real kitab kimi iki səhifəli oxuyursan, rəfdə saxlayırsan, kitab örtüyünü və rəfi dəyişirsən. Ulduzlu gecə, lofi, yağış, meşə kimi fonlar var. Virtual kitabxana və e-kitab oxuyucusu kimidir.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#fff;overflow:hidden}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--board:linear-gradient(#8a5a33,#5e3a1d);--rail:#3b2412}
+#bg,#fx{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+#fx{pointer-events:none;z-index:1}
+#bg{animation:bgs 18s ease-in-out infinite alternate}
+@keyframes bgs{from{filter:hue-rotate(0deg) brightness(1)}to{filter:hue-rotate(24deg) brightness(1.15)}}
+#app{position:relative;z-index:2;height:100%;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;background:rgba(0,0,0,.35);backdrop-filter:blur(8px)}
+header h1{font-size:20px;margin:0;flex:1;white-space:nowrap}
+button,.btn{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.3);padding:8px 12px;border-radius:10px;font-size:14px;cursor:pointer}
+button:hover,.btn:hover{background:rgba(255,255,255,.28)}
+#panel{display:none;padding:10px 16px;background:rgba(0,0,0,.45);gap:8px;flex-wrap:wrap;align-items:center}
+#panel.on{display:flex}
+#panel b{font-size:13px;opacity:.8;margin-right:4px}
+.chip.act{background:#fff;color:#222}
+#lib{flex:1;overflow:auto;padding:24px 16px 60px}
+#shelf{max-width:960px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,128px);grid-auto-rows:210px;justify-content:center;gap:0 22px;
+background:repeating-linear-gradient(to bottom,transparent 0 190px,var(--rail) 190px 192px,transparent 192px 210px);position:relative}
+#shelf:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to bottom,transparent 0 190px,rgba(0,0,0,.0) 190px 210px);pointer-events:none}
+.board{position:absolute;left:-14px;right:-14px;height:20px;background:var(--board);border-radius:3px;box-shadow:0 8px 14px rgba(0,0,0,.5)}
+.bk{align-self:end;margin-bottom:20px;width:128px;height:178px;position:relative;cursor:pointer;transition:transform .25s}
+.bk:hover{transform:translateY(-10px) rotate(-1.5deg)}
+.cv{width:100%;height:100%;border-radius:3px 8px 8px 3px;padding:14px 10px 10px 18px;display:flex;flex-direction:column;justify-content:space-between;text-align:center;box-shadow:inset 7px 0 8px rgba(0,0,0,.4),inset -2px 0 3px rgba(255,255,255,.15),4px 6px 10px rgba(0,0,0,.5);overflow:hidden;position:relative}
+.cv .em{font-size:30px}.cv .t{font-weight:700;font-size:13px;line-height:1.2;text-shadow:0 1px 3px rgba(0,0,0,.6);word-break:break-word}.cv .a{font-size:10px;opacity:.85}
+.cv.frame:after{content:"";position:absolute;inset:8px 6px 8px 14px;border:2px solid rgba(255,255,255,.55);border-radius:3px;pointer-events:none}
+.cv.im{padding:0;justify-content:flex-end}.cv.im .em{display:none}.cv.im .t,.cv.im .a{background:rgba(0,0,0,.6);padding:4px}.cv.im .a:empty{display:none}.cv.hid .t,.cv.hid .a{display:none}
+.ed{position:absolute;top:4px;right:4px;padding:2px 6px;font-size:12px;background:rgba(0,0,0,.55);border-radius:6px;z-index:3}
+.empty{grid-column:1/-1;text-align:center;align-self:center;opacity:.85;padding:20px}
+#rd{--pb:#f6efdc;--pt:#2b1f14;--gut:rgba(0,0,0,.16);position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;background:var(--pb);color:var(--pt);padding:calc(env(safe-area-inset-top,0px) + 4px) 8px calc(env(safe-area-inset-bottom,0px) + 4px)}
+#rd.dk{--pb:#0d0e10;--pt:#bdbdbd;--gut:rgba(255,255,255,.07)}
+#rd button{background:transparent;color:var(--pt);border:1px solid color-mix(in srgb,var(--pt) 35%,transparent)}
+#rd[hidden],#md[hidden]{display:none}
+.bar{width:100%;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:4px 4px}
+.bar span{flex:1;min-width:0;text-align:center;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#book{flex:1;width:100%;display:flex;justify-content:center;align-items:center;perspective:1600px}
+#paper{color:var(--pt);padding:6px 0;position:relative;box-sizing:content-box}
+#paper.two:after{content:"";position:absolute;top:0;bottom:0;left:50%;width:60px;margin-left:-30px;background:linear-gradient(90deg,transparent,var(--gut),transparent);pointer-events:none}
+#cols{overflow:hidden;font-family:Georgia,"Times New Roman",serif;line-height:1.65;text-align:justify;hyphens:auto}
+#cols h2{margin:0 0 .7em;font-size:1.3em;text-align:center;overflow-wrap:anywhere;word-break:break-word;hyphens:auto}
+#cols p{margin:0 0 .75em;text-indent:1.4em;overflow-wrap:anywhere}
+.nav{display:flex;gap:16px;align-items:center;padding:4px 0}
+#md{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}
+#md .box{max-height:92vh;overflow:auto;background:#241a2e;border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:18px;width:min(92vw,360px);display:grid;gap:10px}
+#md input,#md select{width:100%;padding:9px;border-radius:8px;border:1px solid #666;background:#fff;color:#111;font-size:15px}
+#md input[type=color]{height:40px;padding:2px}
+#msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#000c;padding:8px 14px;border-radius:20px;z-index:20;font-size:14px}
+</style>
+</head>
+<body>
+<div id="bg"></div><canvas id="fx"></canvas>
+<div id="app">
+<header><h1>📚 Kitabxanam</h1>
+<label class="btn">＋ Kitab əlavə et<input id="file" type="file" accept=".pdf,.docx,.txt" hidden multiple></label>
+<button id="tg">🎨 Fon və rəf</button></header>
+<div id="panel"><b>Fon:</b><span id="thm"></span><b>Rəf:</b><span id="shl"></span></div>
+<div id="lib"><div id="shelf"></div></div>
+</div>
+<div id="rd" hidden>
+<div class="bar"><button id="back">← Rəf</button><span id="rt"></span><span style="flex:none;overflow:visible;white-space:nowrap"><button id="dm">🌙</button> <button id="fm">A−</button> <button id="fp">A+</button></span></div>
+<div id="book"><div id="paper"><div id="cols"></div></div></div>
+<div class="nav"><button id="pv">‹ Geri</button><span id="pg"></span><button id="nx">İrəli ›</button></div>
+</div>
+<div id="md" hidden><div class="box">
+<b>Kitabın örtüyü</b>
+<input id="eT" placeholder="Ad"><input id="eA" placeholder="Müəllif">
+<input id="eC" type="color">
+<select id="eE"></select>
+<select id="eP"><option value="plain">Düz</option><option value="stripes">Zolaqlı</option><option value="frame">Haşiyəli</option><option value="night">Ulduzlu</option></select>
+<label class="btn" style="text-align:center">🖼 Qalereyadan şəkil seç<input id="eI" type="file" accept="image/*" hidden></label>
+<button id="eR">Şəkli sil (rəngə qayıt)</button>
+<label style="font-size:14px"><input id="eH" type="checkbox" style="width:auto"> Üzərindəki yazını gizlət</label>
+<div style="display:flex;gap:8px"><button id="eS" style="flex:1">Yadda saxla</button><button id="eD">🗑</button><button id="eX">Bağla</button></div>
+</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const THEMES={
+stars:['✨ Ulduzlu gecə','linear-gradient(#030614,#141a4a 65%,#35245e)','stars'],
+lofi:['🌆 Lofi','linear-gradient(#2b1055,#7a3b8f 55%,#e58a9e)','fly',true],
+rain:['🌧 Yağış','linear-gradient(#1b232b,#35424d)','rain'],
+forest:['🌲 Meşə','linear-gradient(#08210f,#1d4d2b 70%,#3b6b35)','fly'],
+sunset:['🌅 Gün batımı','linear-gradient(#2d1b4e,#c0407a 50%,#ff9a56)','sun'],
+ocean:['🌊 Okean','linear-gradient(#021b33,#0a5a8a 70%,#3aa5b8)','wave'],
+lib:['🕯 Köhnə kitabxana','radial-gradient(circle at 50% 30%,#5b3b22,#1c120a 80%)','fly']};
+const SKY="url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='120'%3E%3Cpath fill='%23160d2e' d='M0 120V60h30V40h25v30h20V20h30v50h25V50h30v70zM180 120V55h25V30h30v40h20V45h25v75z'/%3E%3C/svg%3E\") bottom repeat-x";
+const SHELVES={wood:['🪵 Taxta','linear-gradient(#8a5a33,#5e3a1d)','#3b2412'],dark:['⚫ Qara','linear-gradient(#3a3a3f,#1a1a1d)','#000'],white:['⚪ Ağ','linear-gradient(#f4f1ea,#cfc9bb)','#999'],glass:['🔷 Şüşə','linear-gradient(#9fd8ff88,#4a90c488)','#6bb']};
+const EMO=['📖','🌙','⭐','🔥','🌿','🦋','🧠','💰','🏛','🚀','🎭','🐉'];
+let S={theme:'stars',shelf:'wood'};try{Object.assign(S,JSON.parse(localStorage.getItem('kx-s')||'{}'))}catch(e){}
+const saveS=()=>{try{localStorage.setItem('kx-s',JSON.stringify(S))}catch(e){}};
+function applyS(){const t=THEMES[S.theme];$('bg').style.background=(t[3]?SKY+',':'')+t[1];if(fx!==t[2])P=[];fx=t[2];
+const sh=SHELVES[S.shelf];document.documentElement.style.setProperty('--board',sh[1]);document.documentElement.style.setProperty('--rail',sh[2]);
+document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('act',c.dataset.k==S.theme||c.dataset.k==S.shelf))}
+for(const k in THEMES){const b=document.createElement('button');b.className='chip';b.dataset.k=k;b.textContent=THEMES[k][0];b.onclick=()=>{S.theme=k;saveS();applyS()};$('thm').append(b)}
+for(const k in SHELVES){const b=document.createElement('button');b.className='chip';b.dataset.k=k;b.textContent=SHELVES[k][0];b.onclick=()=>{S.shelf=k;saveS();applyS();draw()};$('shl').append(b)}
+$('tg').onclick=()=>$('panel').classList.toggle('on');
+EMO.forEach(e=>{const o=document.createElement('option');o.value=o.textContent=e;$('eE').append(o)});
+/* fon effektləri */
+const cv=$('fx'),cx=cv.getContext('2d');let fx='stars',P=[];
+function rs(){cv.width=innerWidth;cv.height=innerHeight;P=[]}addEventListener('resize',rs);rs();
+(function loop(){cx.clearRect(0,0,cv.width,cv.height);const w=cv.width,h=cv.height,t=Date.now()/1000;
+if(fx=='stars'){while(P.length<110)P.push({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.6+.3,p:Math.random()*6});
+for(const s of P){cx.globalAlpha=.4+.6*Math.abs(Math.sin(t*1.2+s.p));cx.fillStyle='#fff';cx.beginPath();cx.arc(s.x,s.y,s.r,0,7);cx.fill()}
+const m=(t*.15)%1;if(m<.12){cx.globalAlpha=1-m*8;cx.strokeStyle='#fff';cx.lineWidth=2;cx.beginPath();const x=w*(1-m*6),y=h*m*3;cx.moveTo(x,y);cx.lineTo(x+90,y-45);cx.stroke()}}
+else if(fx=='rain'){while(P.length<160)P.push({x:Math.random()*w,y:Math.random()*h,v:9+Math.random()*9});
+cx.strokeStyle='rgba(180,210,255,.45)';cx.globalAlpha=1;cx.beginPath();for(const d of P){cx.moveTo(d.x,d.y);cx.lineTo(d.x-3,d.y+16);d.y+=d.v;d.x-=.5;if(d.y>h){d.y=-20;d.x=Math.random()*w}}cx.stroke()}
+else if(fx=='fly'){while(P.length<45)P.push({x:Math.random()*w,y:Math.random()*h,p:Math.random()*6,v:.2+Math.random()*.4});
+for(const f of P){f.y-=f.v;f.x+=Math.sin(t+f.p)*.4;if(f.y<-10){f.y=h+10;f.x=Math.random()*w}cx.globalAlpha=.3+.5*Math.abs(Math.sin(t*1.5+f.p));cx.fillStyle='#ffe9a8';cx.shadowColor='#ffd36b';cx.shadowBlur=12;cx.beginPath();cx.arc(f.x,f.y,2.2,0,7);cx.fill();cx.shadowBlur=0}}
+else if(fx=='sun'){while(P.length<7)P.push({x:Math.random()*w,y:h*(.1+Math.random()*.5),s:60+Math.random()*90,v:.25+Math.random()*.5});
+const g=cx.createRadialGradient(w/2,h*.85,10,w/2,h*.85,h*(.45+.04*Math.sin(t)));g.addColorStop(0,'rgba(255,225,150,.75)');g.addColorStop(1,'rgba(255,150,80,0)');cx.globalAlpha=1;cx.fillStyle=g;cx.fillRect(0,0,w,h);
+cx.fillStyle='rgba(255,255,255,.2)';for(const c of P){c.x+=c.v;if(c.x-c.s*1.6>w)c.x=-c.s*1.6;cx.beginPath();cx.ellipse(c.x,c.y,c.s*1.6,c.s*.38,0,0,7);cx.fill();cx.beginPath();cx.ellipse(c.x+c.s*.5,c.y-c.s*.2,c.s,c.s*.3,0,0,7);cx.fill()}}
+else if(fx=='wave'){cx.globalAlpha=1;for(let i=0;i<4;i++){cx.fillStyle='rgba('+(120+i*25)+','+(200+i*10)+',255,.12)';cx.beginPath();cx.moveTo(0,h);for(let x=0;x<=w;x+=12)cx.lineTo(x,h*(.62+i*.09)+Math.sin(x/90+t*(.8+i*.3)+i)*18);cx.lineTo(w,h);cx.fill()}
+while(P.length<30)P.push({x:Math.random()*w,y:h+Math.random()*h,r:2+Math.random()*5,v:.4+Math.random()});cx.strokeStyle='rgba(255,255,255,.35)';for(const b of P){b.y-=b.v;if(b.y<-10){b.y=h+10;b.x=Math.random()*w}cx.beginPath();cx.arc(b.x+Math.sin(t+b.r)*6,b.y,b.r,0,7);cx.stroke()}}
+requestAnimationFrame(loop)})();
+/* yaddaş */
+let books=[];
+const dbp=new Promise(r=>{try{const q=indexedDB.open('kx',1);q.onupgradeneeded=()=>q.result.createObjectStore('b',{keyPath:'id'});q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
+async function tx(m,f){const d=await dbp;if(!d)return null;return new Promise(res=>{try{const t=d.transaction('b',m);const r=f(t.objectStore('b'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>res(null)}catch(e){res(null)}})}
+const put=b=>tx('readwrite',s=>s.put(b));
+function toast(m){const d=document.createElement('div');d.id='msg';d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),2600)}
+/* rəf */
+function cover(b){const c=b.color,d=`color-mix(in srgb,${c} 55%,black)`;let bg=`linear-gradient(135deg,${c},${d})`;
+if(b.pattern=='stripes')bg=`repeating-linear-gradient(45deg,${c} 0 10px,${d} 10px 20px)`;
+if(b.pattern=='night')bg=`radial-gradient(circle at 20% 20%,#fff8 1px,transparent 2px) 0 0/22px 22px,radial-gradient(circle at 70% 60%,#fff6 1px,transparent 2px) 0 0/30px 30px,linear-gradient(160deg,${c},#070b20)`;
+const e=document.createElement('div');e.className='cv'+(b.img?' im'+(b.hide?' hid':''):(b.pattern=='frame'?' frame':''));e.style.background=b.img?'url('+b.img+') center/cover':bg;
+e.innerHTML='<div class="em"></div><div class="t"></div><div class="a"></div>';e.children[0].textContent=b.emoji;e.children[1].textContent=b.title;e.children[2].textContent=b.author||'';return e}
+function draw(){const sh=$('shelf');sh.innerHTML='';
+if(!books.length){sh.innerHTML='<div class="empty">Rəf boşdur.<br>“＋ Kitab əlavə et” düyməsi ilə PDF, Word (.docx) və ya .txt faylı yüklə.</div>'}
+books.forEach(b=>{const w=document.createElement('div');w.className='bk';w.append(cover(b));const ed=document.createElement('button');ed.className='ed';ed.textContent='✎';
+ed.onclick=ev=>{ev.stopPropagation();openEd(b)};w.append(ed);w.onclick=()=>openBook(b);sh.append(w)});
+const rows=Math.max(3,Math.ceil((books.length||1)/Math.max(1,Math.floor((sh.clientWidth+22)/150))));
+sh.querySelectorAll('.board').forEach(x=>x.remove());
+for(let i=0;i<rows;i++){const bd=document.createElement('div');bd.className='board';bd.style.top=(i*210+190)+'px';sh.append(bd)}
+sh.style.minHeight=rows*210+'px'}
+addEventListener('resize',()=>{if($('rd').hidden)draw()});
+/* yükləmə */
+$('file').onchange=async e=>{for(const f of e.target.files){toast('Oxunur: '+f.name);try{
+let text='';const n=f.name.toLowerCase();
+if(n.endsWith('.pdf')){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
+for(let i=1;i<=pdf.numPages;i++){const c=await(await pdf.getPage(i)).getTextContent();text+=c.items.map(x=>x.str+(x.hasEOL?' ':'')).join('').replace(/\s+/g,' ').trim()+'\n'}}
+else if(n.endsWith('.docx')){text=(await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value}
+else text=await f.text();
+if(text.trim().length<20){toast('Mətn tapılmadı (skan olunmuş PDF ola bilər)');continue}
+const b={id:Date.now()+Math.random(),title:f.name.replace(/\.[^.]+$/,''),author:'',color:'#'+['7b2d26','1f4e79','2e5d3a','5b3a7a','8a5a1e','1d5c63'][books.length%6],emoji:EMO[books.length%EMO.length],pattern:'plain',text,pos:0};
+books.push(b);await put(b);draw()}catch(err){toast('Fayl açılmadı')}}e.target.value=''};
+/* redaktə */
+let eb=null,eImg='';function openEd(b){eb=b;eImg=b.img||'';$('eH').checked=!!b.hide;$('eT').value=b.title;$('eA').value=b.author;$('eC').value=b.color;$('eE').value=b.emoji;$('eP').value=b.pattern;$('md').hidden=false}
+$('eX').onclick=()=>$('md').hidden=true;
+$('eI').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=360;c.height=500;const k=Math.max(360/im.width,500/im.height),w=im.width*k,h=im.height*k;c.getContext('2d').drawImage(im,(360-w)/2,(500-h)/2,w,h);eImg=c.toDataURL('image/jpeg',.85);URL.revokeObjectURL(u);toast('Şəkil seçildi. “Yadda saxla” düyməsinə bas')};im.src=u;e.target.value=''};
+$('eR').onclick=()=>{eImg='';toast('Şəkil silinəcək. “Yadda saxla” düyməsinə bas')};
+$('eS').onclick=async()=>{Object.assign(eb,{title:$('eT').value||'Adsız',author:$('eA').value,color:$('eC').value,emoji:$('eE').value,pattern:$('eP').value,img:eImg,hide:$('eH').checked});await put(eb);$('md').hidden=true;draw()};
+$('eD').onclick=async()=>{if(!confirm('Kitab silinsin?'))return;books=books.filter(x=>x!==eb);await tx('readwrite',s=>s.delete(eb.id));$('md').hidden=true;draw()};
+/* oxuyucu */
+let cur=null,sp=0,tot=1,W=600,H=400,G=60,fs=S.fs||18,two=false;
+function openBook(b){cur=b;$('rd').hidden=false;dk();$('rt').textContent=b.title;
+const c=$('cols');c.innerHTML='';const h=document.createElement('h2');h.textContent=b.title.replace(/_/g,' ');c.append(h);
+b.text.split(/\n+/).forEach(l=>{if(l.trim()){const p=document.createElement('p');p.textContent=l.trim();c.append(p)}});layout(b.pos||0)}
+function layout(r){two=innerWidth>760;const px=two?48:20;W=Math.min(innerWidth-2*px,1300);
+H=Math.max(200,innerHeight-$('rd').querySelector('.bar').offsetHeight-$('rd').querySelector('.nav').offsetHeight-60);const c=$('cols');c.style.cssText=`width:${W}px;height:${H}px;column-count:${two?2:1};column-gap:${G}px;font-size:${fs}px`;
+$('paper').className=two?'two':'';$('paper').style.width=W+'px';
+const n=two?2:1,cw=(W-(n-1)*G)/n,k=Math.max(1,Math.round((c.scrollWidth+G)/(cw+G)));tot=Math.ceil(k/n);go(Math.min(tot-1,Math.round(r*tot)),0)}
+function go(i,dir){sp=Math.max(0,Math.min(tot-1,i));const c=$('cols');c.scrollLeft=sp*(W+G);$('pg').textContent=(sp+1)+' / '+tot;
+if(dir)c.animate([{opacity:.2,transform:`translateX(${dir*30}px) rotateY(${dir*-10}deg)`},{opacity:1,transform:'none'}],{duration:380,easing:'ease-out'});
+if(cur){cur.pos=tot>1?sp/tot:0;put(cur)}}
+$('nx').onclick=()=>go(sp+1,1);$('pv').onclick=()=>go(sp-1,-1);
+$('book').onclick=e=>{e.clientX<innerWidth/2?go(sp-1,-1):go(sp+1,1)};
+let sx=0;$('book').ontouchstart=e=>sx=e.touches[0].clientX;$('book').ontouchend=e=>{const d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>50){e.preventDefault();d<0?go(sp+1,1):go(sp-1,-1)}};
+addEventListener('keydown',e=>{if($('rd').hidden)return;if(e.key=='ArrowRight')go(sp+1,1);if(e.key=='ArrowLeft')go(sp-1,-1);if(e.key=='Escape')$('back').click()});
+$('fp').onclick=()=>{fs=Math.min(40,fs+2);S.fs=fs;saveS();layout(cur.pos)};$('fm').onclick=()=>{fs=Math.max(11,fs-2);S.fs=fs;saveS();layout(cur.pos)};
+function dk(){const d=!!S.dark;$('rd').classList.toggle('dk',d);$('dm').textContent=d?'☀':'🌙'}
+$('dm').onclick=()=>{S.dark=!S.dark;saveS();dk()};
+addEventListener('resize',()=>{if(!$('rd').hidden)layout(cur.pos)});
+$('back').onclick=()=>{$('rd').hidden=true;cur=null;draw()};
+(async()=>{applyS();const r=await tx('readonly',s=>s.getAll());books=r||[];draw()})();
+</script>
+</body>
+</html>
